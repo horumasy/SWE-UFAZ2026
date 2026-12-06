@@ -1,16 +1,17 @@
-"""Offline dataset preparation and model comparison script.
+"""Offline dataset preparation and model comparison script (Person 1 — ML).
 
 Design Pattern in this file (Bonus Rubric — Segment 4):
-- Strategy Pattern (`ModelTrainingStrategy` and its  subclasses):
+- Strategy Pattern (`ModelTrainingStrategy` and its concrete subclasses):
   - Problem solved: We need to train, preprocess, and compare four different
     regression algorithms (Ridge, Random Forest, Extra Trees, Gradient Boosting)
     across two targets (Box Office Revenue and Audience Rating) using identical
-    MAE, RMSE, and R² evaluation logic without duplicating code or writing if logic.
+    MAE, RMSE, and R² evaluation logic without duplicating code or writing big
+    if/elif blocks.
   - Solution: Each algorithm is encapsulated in its own Strategy class sharing
     the `ModelTrainingStrategy` interface. `train_and_select_models()` loops
     over the strategies polymorphically and picks the highest-R² winner.
 
-Usage:
+Usage (requires `pip install pyarrow` only on first raw dataset download):
     python -m src.train_model
 """
 
@@ -47,6 +48,7 @@ if str(_HERE) not in sys.path:
 
 from features import (
     CATEGORICAL_FEATURES,
+    NEUTRAL_ROI_MULTIPLE,
     NUMERIC_FEATURES,
     build_feature_dataframe,
 )
@@ -66,7 +68,7 @@ METADATA_OUTPUT_PATH = _HERE / "model_metadata.json"
 
 HF_DATASET_REPO = "NdeyeAidaNdour/tmdb-movies-2000-2026"
 
-# 12 well-known recent movies (2023-2026) excluded from training for fairer testing towards average movies
+# 12 well-known recent movies (2023-2026) excluded from training for honest testing
 RECENT_BENCHMARK_TARGETS = [
     ("Oppenheimer", 2023),
     ("Barbie", 2023),
@@ -115,7 +117,9 @@ def build_preprocessor() -> ColumnTransformer:
     )
 
 
+# ---------------------------------------------------------------------------
 # Strategy Pattern: Interchangeable Regression Model Strategies
+# ---------------------------------------------------------------------------
 
 
 class ModelTrainingStrategy(ABC):
@@ -159,7 +163,6 @@ class RidgeRegressionStrategy(ModelTrainingStrategy):
         return "Ridge Regression"
 
     def create_revenue_estimator(self) -> Any:
-        # Log transform helps a linear model handle $100K to $2B revenue range
         return TransformedTargetRegressor(
             regressor=Ridge(alpha=10.0),
             func=np.log1p,
@@ -171,7 +174,7 @@ class RidgeRegressionStrategy(ModelTrainingStrategy):
 
 
 class RandomForestStrategy(ModelTrainingStrategy):
-    """Ensemble of bagged decision trees (depth-capped to keep model < 5 MB)."""
+    """Ensemble of bagged decision trees (depth-capped to keep model compact)."""
 
     @property
     def name(self) -> str:
@@ -181,8 +184,8 @@ class RandomForestStrategy(ModelTrainingStrategy):
         return TransformedTargetRegressor(
             regressor=RandomForestRegressor(
                 n_estimators=150,
-                max_depth=12,
-                min_samples_leaf=5,
+                max_depth=13,
+                min_samples_leaf=4,
                 random_state=42,
                 n_jobs=-1,
             ),
@@ -193,8 +196,8 @@ class RandomForestStrategy(ModelTrainingStrategy):
     def create_rating_estimator(self) -> Any:
         return RandomForestRegressor(
             n_estimators=150,
-            max_depth=12,
-            min_samples_leaf=5,
+            max_depth=13,
+            min_samples_leaf=4,
             random_state=42,
             n_jobs=-1,
         )
@@ -211,8 +214,8 @@ class ExtraTreesStrategy(ModelTrainingStrategy):
         return TransformedTargetRegressor(
             regressor=ExtraTreesRegressor(
                 n_estimators=150,
-                max_depth=12,
-                min_samples_leaf=5,
+                max_depth=13,
+                min_samples_leaf=4,
                 random_state=42,
                 n_jobs=-1,
             ),
@@ -223,32 +226,29 @@ class ExtraTreesStrategy(ModelTrainingStrategy):
     def create_rating_estimator(self) -> Any:
         return ExtraTreesRegressor(
             n_estimators=150,
-            max_depth=12,
-            min_samples_leaf=5,
+            max_depth=13,
+            min_samples_leaf=4,
             random_state=42,
             n_jobs=-1,
         )
 
 
 class GradientBoostingStrategy(ModelTrainingStrategy):
-    """Histogram-based gradient boosted trees (fast, accurate, tiny file size)."""
+    """Histogram-based gradient boosted trees using Poisson log-link for revenue."""
 
     @property
     def name(self) -> str:
         return "HistGradientBoosting"
 
     def create_revenue_estimator(self) -> Any:
-        return TransformedTargetRegressor(
-            regressor=HistGradientBoostingRegressor(
-                max_iter=300,
-                max_depth=6,
-                learning_rate=0.05,
-                min_samples_leaf=20,
-                l2_regularization=1.0,
-                random_state=42,
-            ),
-            func=np.sqrt,
-            inverse_func=np.square,
+        return HistGradientBoostingRegressor(
+            loss="poisson",
+            max_iter=300,
+            max_depth=6,
+            learning_rate=0.05,
+            min_samples_leaf=10,
+            l2_regularization=1.0,
+            random_state=42,
         )
 
     def create_rating_estimator(self) -> Any:
@@ -256,7 +256,7 @@ class GradientBoostingStrategy(ModelTrainingStrategy):
             max_iter=300,
             max_depth=6,
             learning_rate=0.05,
-            min_samples_leaf=20,
+            min_samples_leaf=15,
             l2_regularization=1.0,
             random_state=42,
         )
@@ -272,7 +272,9 @@ def get_default_strategies() -> list[ModelTrainingStrategy]:
     ]
 
 
-# Dataset Download & Cleaning
+# ---------------------------------------------------------------------------
+# Dataset Download, Cleaning & Leak-Free Historical Track Records
+# ---------------------------------------------------------------------------
 
 
 def _download_parquet_table(table_name: str, data_dir: Path = RAW_DATA_DIR) -> pd.DataFrame:
@@ -313,11 +315,148 @@ def _download_parquet_table(table_name: str, data_dir: Path = RAW_DATA_DIR) -> p
     return pd.concat([pd.read_parquet(p) for p in shards], ignore_index=True)
 
 
+def add_chronological_history_features(
+    df: pd.DataFrame,
+) -> tuple[
+    pd.DataFrame,
+    dict[str, dict[str, Any]],
+    dict[str, dict[str, Any]],
+    float,
+]:
+    """Compute past-only director, lead-actor & franchise stats without data leakage."""
+    df = df.sort_values("release_dt").reset_index(drop=True)
+    global_mean_rating = round(float(df["vote_average"].mean()), 4)
+
+    benchmark_keys = set(RECENT_BENCHMARK_TARGETS)
+    director_history: dict[str, dict[str, Any]] = {}
+    actor_history: dict[str, dict[str, Any]] = {}
+    collection_history: dict[Any, list[float]] = {}
+
+    dir_exp_rev, dir_peak_rev, dir_avg_rat = [], [], []
+    act_exp_rev, act_peak_rev, act_avg_rat = [], [], []
+    prior_coll_rev = []
+
+    for row in df.itertuples(index=False):
+        neutral_rev = float(row.budget) * NEUTRAL_ROI_MULTIPLE
+
+        # 1. Director past track record
+        director = (
+            str(row.director).strip()
+            if hasattr(row, "director") and pd.notna(row.director) and str(row.director).strip()
+            else None
+        )
+        dir_key = director.lower() if director else None
+        if dir_key and dir_key in director_history:
+            stats = director_history[dir_key]
+            count = stats["count"]
+            dir_exp_rev.append((stats["sum_revenue"] + neutral_rev) / (count + 1.0))
+            dir_peak_rev.append(max(stats["max_revenue"], neutral_rev))
+            dir_avg_rat.append(
+                (stats["sum_rating"] + 2.0 * global_mean_rating) / (count + 2.0)
+            )
+        else:
+            dir_exp_rev.append(neutral_rev)
+            dir_peak_rev.append(neutral_rev)
+            dir_avg_rat.append(global_mean_rating)
+
+        # 2. Lead actor(s) past track record
+        actors_raw = getattr(row, "lead_actors", None)
+        actors = (
+            [str(a).strip() for a in actors_raw if str(a).strip()]
+            if isinstance(actors_raw, (list, tuple))
+            else []
+        )
+        known_actors = [actor_history[a.lower()] for a in actors if a.lower() in actor_history]
+        if known_actors:
+            exps = [(s["sum_revenue"] + neutral_rev) / (s["count"] + 1.0) for s in known_actors]
+            peaks = [max(s["max_revenue"], neutral_rev) for s in known_actors]
+            rats = [
+                (s["sum_rating"] + 2.0 * global_mean_rating) / (s["count"] + 2.0)
+                for s in known_actors
+            ]
+            act_exp_rev.append(float(np.mean(exps)))
+            act_peak_rev.append(float(np.max(peaks)))
+            act_avg_rat.append(float(np.mean(rats)))
+        else:
+            act_exp_rev.append(neutral_rev)
+            act_peak_rev.append(neutral_rev)
+            act_avg_rat.append(global_mean_rating)
+
+        # 3. Prior franchise installment revenue
+        coll_id = (
+            row.collection_id
+            if hasattr(row, "collection_id") and pd.notna(row.collection_id)
+            else None
+        )
+        if coll_id is not None and coll_id in collection_history:
+            prior_coll_rev.append(float(np.mean(collection_history[coll_id])))
+        elif hasattr(row, "prior_franchise_revenue") and pd.notna(row.prior_franchise_revenue):
+            prior_coll_rev.append(float(row.prior_franchise_revenue))
+        else:
+            prior_coll_rev.append(0.0)
+
+        # Keep held-out recent benchmark movies strictly out of lookup histories
+        if (str(row.title), int(row.release_year)) in benchmark_keys:
+            continue
+
+        rev = float(row.revenue)
+        rat = float(row.vote_average)
+
+        if dir_key and director:
+            entry = director_history.setdefault(
+                dir_key,
+                {
+                    "display_name": director,
+                    "count": 0.0,
+                    "sum_revenue": 0.0,
+                    "max_revenue": 0.0,
+                    "sum_rating": 0.0,
+                },
+            )
+            entry["count"] += 1.0
+            entry["sum_revenue"] += rev
+            entry["max_revenue"] = max(entry["max_revenue"], rev)
+            entry["sum_rating"] += rat
+
+        for actor in actors:
+            akey = actor.lower()
+            entry = actor_history.setdefault(
+                akey,
+                {
+                    "display_name": actor,
+                    "count": 0.0,
+                    "sum_revenue": 0.0,
+                    "max_revenue": 0.0,
+                    "sum_rating": 0.0,
+                },
+            )
+            entry["count"] += 1.0
+            entry["sum_revenue"] += rev
+            entry["max_revenue"] = max(entry["max_revenue"], rev)
+            entry["sum_rating"] += rat
+
+        if coll_id is not None:
+            collection_history.setdefault(coll_id, []).append(rev)
+
+    df = df.copy()
+    df["director_expected_revenue"] = dir_exp_rev
+    df["director_peak_revenue"] = dir_peak_rev
+    df["director_avg_rating"] = dir_avg_rat
+    df["actor_expected_revenue"] = act_exp_rev
+    df["actor_peak_revenue"] = act_peak_rev
+    df["actor_avg_rating"] = act_avg_rat
+    df["prior_franchise_revenue"] = prior_coll_rev
+
+    return df, director_history, actor_history, global_mean_rating
+
+
 def load_and_clean_dataset(data_dir: Path = RAW_DATA_DIR) -> tuple[pd.DataFrame, int]:
-    """Join TMDB movies with genres and filter to verified theatrical films."""
+    """Join TMDB movies with genres, directors & top-2 actors for theatrical films."""
     movies = _download_parquet_table("movies", data_dir=data_dir)
     genres = _download_parquet_table("genres", data_dir=data_dir)
     movie_genres = _download_parquet_table("movie_genres", data_dir=data_dir)
+    people = _download_parquet_table("people", data_dir=data_dir)[["id", "name"]]
+    credits = _download_parquet_table("credits", data_dir=data_dir)
 
     raw_count = len(movies)
 
@@ -325,7 +464,6 @@ def load_and_clean_dataset(data_dir: Path = RAW_DATA_DIR) -> tuple[pd.DataFrame,
     genre_lists = mg_named.groupby("movie_id")["name"].apply(list).reset_index()
     df = movies.merge(genre_lists, left_on="id", right_on="movie_id", how="left")
 
-    # Remove entries with missing ($0) budgets/revenues or low vote counts
     cleaned = df[
         (df["status"] == "Released")
         & (df["budget"] >= 100_000)
@@ -338,9 +476,38 @@ def load_and_clean_dataset(data_dir: Path = RAW_DATA_DIR) -> tuple[pd.DataFrame,
         & (df["release_date"].notna())
     ].copy()
 
-    release_dt = pd.to_datetime(cleaned["release_date"])
-    cleaned["release_year"] = release_dt.dt.year.astype(int)
-    cleaned["release_month"] = release_dt.dt.month.astype(int)
+    valid_ids = set(cleaned["id"])
+    credits_named = credits[credits["movie_id"].isin(valid_ids)].merge(
+        people, left_on="person_id", right_on="id"
+    )
+
+    directors = (
+        credits_named[
+            (credits_named["type"] == "crew") & (credits_named["job"] == "Director")
+        ]
+        .drop_duplicates("movie_id")[["movie_id", "name"]]
+        .rename(columns={"name": "director"})
+    )
+
+    top_actors = (
+        credits_named[credits_named["type"] == "cast"]
+        .sort_values("order")
+        .groupby("movie_id")["name"]
+        .apply(lambda names: list(names)[:2])
+        .reset_index()
+        .rename(columns={"name": "lead_actors"})
+    )
+
+    cleaned = cleaned.merge(
+        directors, left_on="id", right_on="movie_id", how="left"
+    ).drop(columns=["movie_id"], errors="ignore")
+    cleaned = cleaned.merge(
+        top_actors, left_on="id", right_on="movie_id", how="left"
+    ).drop(columns=["movie_id"], errors="ignore")
+
+    cleaned["release_dt"] = pd.to_datetime(cleaned["release_date"])
+    cleaned["release_year"] = cleaned["release_dt"].dt.year.astype(int)
+    cleaned["release_month"] = cleaned["release_dt"].dt.month.astype(int)
     cleaned["primary_genre"] = cleaned["name"].apply(lambda g: g[0])
     cleaned["secondary_genre"] = cleaned["name"].apply(
         lambda g: g[1] if len(g) > 1 else None
@@ -350,25 +517,52 @@ def load_and_clean_dataset(data_dir: Path = RAW_DATA_DIR) -> tuple[pd.DataFrame,
     return cleaned.reset_index(drop=True), raw_count
 
 
-def dataframe_to_raw_records(df: pd.DataFrame) -> list[dict[str, Any]]:
+def dataframe_to_raw_records(
+    df: pd.DataFrame, include_precomputed_history: bool = True
+) -> list[dict[str, Any]]:
     """Convert DataFrame rows into standardized input dictionaries."""
     records = []
     for row in df.itertuples(index=False):
-        records.append(
-            {
-                "title": str(row.title),
-                "budget": float(row.budget),
-                "primary_genre": str(row.primary_genre),
-                "secondary_genre": (
-                    str(row.secondary_genre) if pd.notna(row.secondary_genre) else None
-                ),
-                "runtime": float(row.runtime),
-                "release_month": int(row.release_month),
-                "release_year": int(row.release_year),
-                "original_language": str(row.original_language),
-                "is_franchise": bool(row.is_franchise),
-            }
+        director_val = (
+            str(row.director)
+            if hasattr(row, "director") and pd.notna(row.director)
+            else None
         )
+        actors_raw = getattr(row, "lead_actors", None)
+        actors_val = (
+            [str(a) for a in actors_raw]
+            if isinstance(actors_raw, (list, tuple))
+            else []
+        )
+        prior_rev = (
+            float(row.prior_franchise_revenue)
+            if hasattr(row, "prior_franchise_revenue") and pd.notna(row.prior_franchise_revenue)
+            else 0.0
+        )
+        rec: dict[str, Any] = {
+            "title": str(row.title),
+            "budget": float(row.budget),
+            "primary_genre": str(row.primary_genre),
+            "secondary_genre": (
+                str(row.secondary_genre) if pd.notna(row.secondary_genre) else None
+            ),
+            "runtime": float(row.runtime),
+            "release_month": int(row.release_month),
+            "release_year": int(row.release_year),
+            "original_language": str(row.original_language),
+            "is_franchise": bool(row.is_franchise),
+            "director": director_val,
+            "lead_actors": actors_val,
+            "prior_franchise_revenue": prior_rev if prior_rev > 0 else None,
+        }
+        if include_precomputed_history and hasattr(row, "director_expected_revenue"):
+            rec["director_expected_revenue"] = float(row.director_expected_revenue)
+            rec["director_peak_revenue"] = float(row.director_peak_revenue)
+            rec["director_avg_rating"] = float(row.director_avg_rating)
+            rec["actor_expected_revenue"] = float(row.actor_expected_revenue)
+            rec["actor_peak_revenue"] = float(row.actor_peak_revenue)
+            rec["actor_avg_rating"] = float(row.actor_avg_rating)
+        records.append(rec)
     return records
 
 
@@ -411,16 +605,33 @@ def train_and_select_models(
     """Compare all strategies, pick best models by R², test recent movies, and save."""
     candidate_strategies = strategies or get_default_strategies()
 
-    # Hold out the 12 recent movies before train/test split so there is zero leakage
+    work_df = df_cleaned.copy()
+    if "release_dt" not in work_df.columns:
+        work_df["release_dt"] = pd.to_datetime(
+            work_df["release_year"].astype(str)
+            + "-"
+            + work_df["release_month"].astype(str).str.zfill(2)
+            + "-01"
+        )
+
+    enriched_df, director_lookup, actor_lookup, global_mean_rating = (
+        add_chronological_history_features(work_df)
+    )
+
     benchmark_keys = set(RECENT_BENCHMARK_TARGETS)
-    is_benchmark = df_cleaned.apply(
+    is_benchmark = enriched_df.apply(
         lambda r: (str(r["title"]), int(r["release_year"])) in benchmark_keys,
         axis=1,
     )
-    benchmark_df = df_cleaned[is_benchmark].copy().reset_index(drop=True)
-    modeling_df = df_cleaned[~is_benchmark].copy().reset_index(drop=True)
+    benchmark_df = enriched_df[is_benchmark].copy().reset_index(drop=True)
+    modeling_df = enriched_df[~is_benchmark].copy().reset_index(drop=True)
 
-    X_all = build_feature_dataframe(dataframe_to_raw_records(modeling_df))
+    X_all = build_feature_dataframe(
+        dataframe_to_raw_records(modeling_df, include_precomputed_history=True),
+        director_lookup=director_lookup,
+        actor_lookup=actor_lookup,
+        global_mean_rating=global_mean_rating,
+    )
     y_rev_all = modeling_df["revenue"].to_numpy(dtype=float)
     y_rat_all = modeling_df["vote_average"].to_numpy(dtype=float)
 
@@ -443,7 +654,6 @@ def train_and_select_models(
 
     logger.info("Evaluating %d ML strategies on 20%% test split...", len(candidate_strategies))
     for strategy in candidate_strategies:
-        # Train & evaluate Revenue pipeline
         rev_pipe = strategy.build_revenue_pipeline()
         rev_pipe.fit(X_train, y_rev_train)
         rev_metrics = evaluate_revenue_predictions(y_rev_test, rev_pipe.predict(X_test))
@@ -460,7 +670,6 @@ def train_and_select_models(
             best_rev_r2 = rev_metrics["r2"]
             best_rev_strategy = strategy
 
-        # Train & evaluate Rating pipeline
         rat_pipe = strategy.build_rating_pipeline()
         rat_pipe.fit(X_train, y_rat_train)
         rat_metrics = evaluate_rating_predictions(y_rat_test, rat_pipe.predict(X_test))
@@ -486,24 +695,29 @@ def train_and_select_models(
         best_rat_r2,
     )
 
-    # Fit winning pipelines on the full modeling dataset (still excluding recent benchmark)
     final_revenue_pipeline = best_rev_strategy.build_revenue_pipeline()
     final_revenue_pipeline.fit(X_all, y_rev_all)
 
     final_rating_pipeline = best_rat_strategy.build_rating_pipeline()
     final_rating_pipeline.fit(X_all, y_rat_all)
 
-    # Evaluate on the held-out recent movies (2023-2026)
     recent_benchmarks = []
     if not benchmark_df.empty:
-        bench_records = dataframe_to_raw_records(benchmark_df)
-        X_bench = build_feature_dataframe(bench_records)
+        clean_bench_inputs = dataframe_to_raw_records(
+            benchmark_df, include_precomputed_history=False
+        )
+        X_bench = build_feature_dataframe(
+            clean_bench_inputs,
+            director_lookup=director_lookup,
+            actor_lookup=actor_lookup,
+            global_mean_rating=global_mean_rating,
+        )
         bench_rev_preds = np.maximum(final_revenue_pipeline.predict(X_bench), 1_000.0)
         bench_rat_preds = np.clip(final_rating_pipeline.predict(X_bench), 1.0, 10.0)
 
         for row, rec, pred_rev, pred_rat in zip(
             benchmark_df.itertuples(index=False),
-            bench_records,
+            clean_bench_inputs,
             bench_rev_preds,
             bench_rat_preds,
         ):
@@ -538,6 +752,23 @@ def train_and_select_models(
             reverse=True,
         )
 
+    top_directors = [
+        info["display_name"]
+        for info in sorted(
+            director_lookup.values(),
+            key=lambda d: d["sum_revenue"],
+            reverse=True,
+        )[:100]
+    ]
+    top_actors = [
+        info["display_name"]
+        for info in sorted(
+            actor_lookup.values(),
+            key=lambda a: a["sum_revenue"],
+            reverse=True,
+        )[:150]
+    ]
+
     metadata = {
         "trained_at_utc": datetime.now(timezone.utc).isoformat(),
         "dataset": {
@@ -546,6 +777,8 @@ def train_and_select_models(
             "cleaned_theatrical_movies_count": len(df_cleaned),
             "modeling_movies_count": len(modeling_df),
             "recent_holdout_count": len(benchmark_df),
+            "known_directors_count": len(director_lookup),
+            "known_actors_count": len(actor_lookup),
             "year_min": int(df_cleaned["release_year"].min()),
             "year_max": int(df_cleaned["release_year"].max()),
         },
@@ -555,6 +788,8 @@ def train_and_select_models(
         "best_rating_r2": rating_comparison[best_rat_strategy.name]["r2"],
         "revenue_model_comparison": revenue_comparison,
         "rating_model_comparison": rating_comparison,
+        "top_directors": top_directors,
+        "top_actors": top_actors,
         "recent_movies_benchmark": recent_benchmarks,
     }
 
@@ -562,6 +797,9 @@ def train_and_select_models(
     bundle = {
         "revenue_pipeline": final_revenue_pipeline,
         "rating_pipeline": final_rating_pipeline,
+        "director_lookup": director_lookup,
+        "actor_lookup": actor_lookup,
+        "global_mean_rating": global_mean_rating,
         "metadata": metadata,
     }
     joblib.dump(bundle, output_model_path, compress=3)

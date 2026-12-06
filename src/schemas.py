@@ -139,7 +139,21 @@ def _parse_bool(value: Any) -> bool:
     )
 
 
-@dataclass(frozen=True) # Makes data immutable once it gets in
+def _parse_lead_actors(raw: Any) -> tuple[str, ...]:
+    """Parse comma-separated actor names ('Matt Damon, Tom Holland') or a list."""
+    if raw is None:
+        return ()
+    if isinstance(raw, (list, tuple)):
+        items = [str(x).strip() for x in raw]
+    else:
+        items = [part.strip() for part in str(raw).split(",")]
+    cleaned = [
+        name for name in items if name and name.lower() not in {"none", "unknown", "n/a"}
+    ]
+    return tuple(cleaned[:3])
+
+
+@dataclass(frozen=True)  # Makes data immutable once it gets in
 class MovieInput:
     """Validated pre-release attributes of a movie."""
 
@@ -151,6 +165,9 @@ class MovieInput:
     secondary_genre: Optional[str] = None
     original_language: str = "en"
     is_franchise: bool = False
+    director: Optional[str] = None
+    lead_actors: tuple[str, ...] = ()
+    prior_franchise_revenue: Optional[float] = None
     title: str = "Untitled Movie"
 
     def __post_init__(self) -> None:
@@ -170,6 +187,12 @@ class MovieInput:
         if not (1980 <= self.release_year <= 2035):
             raise InvalidMovieInputError(
                 "Release year must be between 1980 and 2035."
+            )
+        if self.prior_franchise_revenue is not None and not (
+            0 <= self.prior_franchise_revenue <= 5_000_000_000
+        ):
+            raise InvalidMovieInputError(
+                "Prior franchise revenue must be between $0 and $5,000,000,000."
             )
         if not self.primary_genre or not self.primary_genre.strip():
             raise InvalidMovieInputError("Primary genre cannot be empty.")
@@ -204,6 +227,28 @@ class MovieInput:
         raw_lang = data.get("original_language")
         original_language = "en" if raw_lang in (None, "") else str(raw_lang).strip().lower()
 
+        raw_director = data.get("director")
+        director = (
+            None
+            if raw_director is None or str(raw_director).strip().lower() in {"", "none", "unknown"}
+            else str(raw_director).strip()
+        )
+
+        # Accept either 'lead_actors' or singular 'lead_actor' from forms
+        raw_actors = (
+            data.get("lead_actors")
+            if data.get("lead_actors") is not None
+            else data.get("lead_actor")
+        )
+        lead_actors = _parse_lead_actors(raw_actors)
+
+        raw_prior_rev = data.get("prior_franchise_revenue")
+        prior_franchise_revenue = (
+            None
+            if raw_prior_rev in (None, "", "None")
+            else _parse_float(raw_prior_rev, "prior_franchise_revenue")
+        )
+
         raw_title = data.get("title")
         title = (
             "Untitled Movie"
@@ -220,11 +265,16 @@ class MovieInput:
             secondary_genre=secondary_genre,
             original_language=original_language,
             is_franchise=_parse_bool(data.get("is_franchise", False)),
+            director=director,
+            lead_actors=lead_actors,
+            prior_franchise_revenue=prior_franchise_revenue,
             title=title,
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        result = asdict(self)
+        result["lead_actors"] = list(self.lead_actors)
+        return result
 
 
 @dataclass(frozen=True)
