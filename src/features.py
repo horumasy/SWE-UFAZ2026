@@ -39,7 +39,7 @@ ALL_MODEL_FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
 
 def get_release_season(month: int) -> str:
-    """Map release month (1-12) to theatrical box-office season."""
+    """Map release month to box-office season."""
     if month in (5, 6, 7):
         return "Summer"
     if month in (11, 12):

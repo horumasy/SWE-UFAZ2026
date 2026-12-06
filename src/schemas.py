@@ -139,7 +139,7 @@ def _parse_bool(value: Any) -> bool:
     )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True) # Makes data immutable once it gets in
 class MovieInput:
     """Validated pre-release attributes of a movie."""
 
@@ -154,6 +154,7 @@ class MovieInput:
     title: str = "Untitled Movie"
 
     def __post_init__(self) -> None:
+        """Checks for impossible/unlikely requests"""
         if not (1_000 <= self.budget <= 1_000_000_000):
             raise InvalidMovieInputError(
                 "Budget must be between $1,000 and $1,000,000,000."
