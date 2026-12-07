@@ -8,10 +8,10 @@
 **Movie Success Predictor** is a full-stack Python Flask and Machine Learning web application built for **UE606 Software Engineering (CS/L2S3)**. Given pre-release attributes of a film—production budget, primary and secondary genres, runtime, release month/year, original language, franchise history, and director—the application predicts **Worldwide Box Office Revenue**, **Return on Investment (ROI) & Theatrical Success Tier**, and **Audience Rating (`1–10`)**, packaged inside a complete automated CI/CD, containerization, cloud deployment, and monitoring pipeline (**PW#1–PW#8**).
 
 ### 👥 Team Members
-- **Rasul Rahimov (`rrrasl`)** — Machine Learning & Data Pipeline (Person 1)
-- **[Teammate 2 Name]** — Flask Backend & API Routing (Person 2)
-- **Narmina Rzayeva (`horumasy`)** — Frontend UI/UX & User Scenarios (Person 3)
-- **[Teammate 4 Name]** — CI/CD, Docker, Cloud Deployment & Monitoring (Person 4)
+- **Rasul Rahimov (`rrrasl`)** — Machine Learning & Data Pipeline
+- **Riad Rahimbayov** — Flask Backend & API Routing
+- **Narmina Rzayeva (`horumasy`)** — Frontend UI/UX & User Scenarios
+- **Raul Ahmadzada** — CI/CD, Docker, Cloud Deployment & Monitoring
 
 ### 🔗 Essential Links
 - 🌐 **Live Application on Render:** `https://YOUR-SERVICE-NAME.onrender.com` *(replace once deployed in PW#7)*
