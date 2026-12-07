@@ -218,3 +218,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Raw ML datasets (excluded to keep repository & Docker container lightweight)
+/data/
+*.parquet
+*.csv
