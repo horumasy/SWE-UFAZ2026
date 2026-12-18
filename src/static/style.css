@@ -1,0 +1,232 @@
+:root {
+  --bg-page: #09090c;
+  --bg-surface: #111116;
+  --bg-card: #16161d;
+  --bg-input: #0e0e13;
+
+  --accent-crimson: #9e0b14;
+  --accent-red: #d92323;
+  --accent-orange: #f25c19;
+  --accent-amber: #ff8a3d;
+  --accent-glow: rgba(242, 92, 25, 0.28);
+
+  --hero-photo: url('/static/ryan-gosling-blade-runner-2049-zo-3440x1440.jpg');
+
+  --text-primary: #f7f7f9;
+  --text-secondary: #a5a5b2;
+  --text-muted: #6c6c7a;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-accent: rgba(242, 92, 25, 0.35);
+
+  --radius-xl: 26px;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+  --transition-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(185, 20, 25, 0.16), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(242, 92, 25, 0.12), transparent 38%);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.55;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.page-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 22px 64px;
+}
+
+.hero-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  padding: 28px 36px 34px;
+  margin-bottom: 36px;
+  border: 1px solid rgba(255, 120, 80, 0.22);
+  background-color: #2b0407;
+  background-image:
+    linear-gradient(125deg, rgba(12, 3, 5, 0.55) 0%, rgba(158, 11, 20, 0.62) 52%, rgba(242, 92, 25, 0.72) 100%),
+    var(--hero-photo),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 65, 35, 0.09) 0px,
+      rgba(255, 65, 35, 0.09) 14px,
+      rgba(15, 2, 4, 0.26) 14px,
+      rgba(15, 2, 4, 0.26) 28px
+    ),
+    radial-gradient(circle at 78% 24%, #f25c19 0%, #b8141c 42%, #240306 88%);
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 55px rgba(217, 35, 35, 0.14);
+}
+
+.hero-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 48px;
+}
+
+.brand-mark {
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffffff, var(--accent-amber));
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.8);
+}
+
+.hero-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.hero-nav a:hover {
+  color: #ffffff;
+}
+
+.pill-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  color: #111116 !important;
+  font-weight: 700;
+  font-size: 0.84rem;
+  padding: 7px 8px 7px 16px;
+  border-radius: var(--radius-pill);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.pill-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+}
+
+.pill-cta-arrow {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-orange), var(--accent-red));
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  align-items: end;
+  gap: 32px;
+  margin-bottom: 44px;
+}
+
+.hero-eyebrow {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 232, 218, 0.88);
+  margin-bottom: 10px;
+}
+
+.hero-title {
+  font-size: clamp(2.4rem, 5vw, 4.1rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+}
+
+.hero-aside {
+  border-left: 2px solid rgba(255, 255, 255, 0.32);
+  padding-left: 20px;
+}
+
+.hero-aside-lead {
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.hero-aside-sub {
+  font-size: 0.88rem;
+  color: rgba(255, 240, 232, 0.78);
+}
+
+.hero-highlights {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.highlight-num {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #ffb088;
+  margin-bottom: 4px;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.highlight-label {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/*footer*/
+.site-footer {
+  margin-top: 48px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
