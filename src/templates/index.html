@@ -34,6 +34,12 @@
     (5, 'May'), (6, 'June'), (7, 'July — Summer Peak'), (8, 'August'),
     (9, 'September'), (10, 'October'), (11, 'November — Holiday Window'), (12, 'December — Awards & Holiday')
   ] %}
+  {% set director_suggestions = [
+    'Christopher Nolan', 'Denis Villeneuve', 'James Cameron', 'Steven Spielberg',
+    'Greta Gerwig', 'Peter Jackson', 'Ridley Scott', 'Quentin Tarantino',
+    'Martin Scorsese', 'Jon M. Chu', 'George Miller', 'Todd Phillips',
+    'Matt Reeves', 'Ryan Coogler', 'James Gunn', 'Alfonso Cuarón'
+  ] %}
 
   <div class="page-shell">
     <header class="hero-banner">
@@ -92,8 +98,16 @@
           <h2 class="section-heading">Enter Pre-Release Film Attributes</h2>
         </div>
         <p class="section-desc">
-          Supply budget, release window, genre pairing, and creative team track records to estimate theatrical return and audience reception.
+          Supply budget, release window, genre pairing, and creative team track records—or load a holdout cinema benchmark in one click.
         </p>
+      </div>
+
+      <div class="preset-bar" aria-label="Quick-fill movie presets">
+        <span class="preset-label">Quick Benchmarks:</span>
+        <button type="button" class="preset-chip" data-preset="dune">Dune: Part Two (2024)</button>
+        <button type="button" class="preset-chip" data-preset="oppenheimer">Oppenheimer (2023)</button>
+        <button type="button" class="preset-chip" data-preset="zootopia">Zootopia 2 (2025)</button>
+        <button type="button" class="preset-chip" data-preset="substance">The Substance (2024)</button>
       </div>
 
       {% if error %}
@@ -206,9 +220,15 @@
               type="text"
               id="director"
               name="director"
+              list="director-list"
               placeholder="e.g., Denis Villeneuve"
               value="{{ fd.get('director', '') }}"
             >
+            <datalist id="director-list">
+              {% for dir_name in director_suggestions %}
+              <option value="{{ dir_name }}"></option>
+              {% endfor %}
+            </datalist>
             <span class="field-hint">Matched against 3,070+ historical director profiles</span>
           </div>
 
@@ -255,9 +275,9 @@
         </div>
 
         <div class="form-actions">
-          <button type="reset" class="btn-ghost">Reset Fields</button>
+          <button type="reset" class="btn-ghost" id="reset-btn">Reset Fields</button>
           <button type="submit" class="btn-submit" id="submit-btn">
-            <span>Generate Box Office Forecast</span>
+            <span id="submit-label">Generate Box Office Forecast</span>
             <span class="btn-submit-arrow" aria-hidden="true">&rarr;</span>
           </button>
         </div>
@@ -265,9 +285,113 @@
     </main>
 
     <footer class="site-footer">
-      <span>Software Engineering — UFAZ 2026</span>
+      <span>UE606 Software Engineering — UFAZ 2026</span>
       <span>Leak-Free TMDB Theatrical Ensemble (Random Forest + Extra Trees)</span>
     </footer>
   </div>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        dune: {
+          title: "Dune: Part Two",
+          budget: 190000000,
+          runtime: 167,
+          primary_genre: "Science Fiction",
+          secondary_genre: "Adventure",
+          release_month: "2",
+          release_year: 2024,
+          original_language: "en",
+          director: "Denis Villeneuve",
+          lead_actors: "Timothée Chalamet, Zendaya",
+          is_franchise: true,
+          prior_franchise_revenue: 410668500
+        },
+        oppenheimer: {
+          title: "Oppenheimer",
+          budget: 100000000,
+          runtime: 181,
+          primary_genre: "Drama",
+          secondary_genre: "History",
+          release_month: "7",
+          release_year: 2023,
+          original_language: "en",
+          director: "Christopher Nolan",
+          lead_actors: "Cillian Murphy, Emily Blunt",
+          is_franchise: false,
+          prior_franchise_revenue: ""
+        },
+        zootopia: {
+          title: "Zootopia 2",
+          budget: 150000000,
+          runtime: 108,
+          primary_genre: "Animation",
+          secondary_genre: "Adventure",
+          release_month: "11",
+          release_year: 2025,
+          original_language: "en",
+          director: "Jared Bush",
+          lead_actors: "Ginnifer Goodwin, Jason Bateman",
+          is_franchise: true,
+          prior_franchise_revenue: 1025521689
+        },
+        substance: {
+          title: "The Substance",
+          budget: 17500000,
+          runtime: 142,
+          primary_genre: "Horror",
+          secondary_genre: "Science Fiction",
+          release_month: "9",
+          release_year: 2024,
+          original_language: "en",
+          director: "Coralie Fargeat",
+          lead_actors: "Demi Moore, Margaret Qualley",
+          is_franchise: false,
+          prior_franchise_revenue: ""
+        }
+      };
+
+      const form = document.getElementById("prediction-form");
+      const franchiseCheckbox = document.getElementById("is_franchise");
+      const priorRevenueInput = document.getElementById("prior_franchise_revenue");
+      const submitLabel = document.getElementById("submit-label");
+
+      function syncFranchiseField() {
+        const enabled = franchiseCheckbox.checked;
+        priorRevenueInput.disabled = !enabled;
+        if (!enabled) {
+          priorRevenueInput.value = "";
+        }
+      }
+
+      franchiseCheckbox.addEventListener("change", syncFranchiseField);
+      syncFranchiseField();
+
+      document.querySelectorAll(".preset-chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          const data = PRESETS[chip.dataset.preset];
+          if (!data) return;
+          Object.keys(data).forEach(function (key) {
+            const el = form.elements.namedItem(key);
+            if (!el) return;
+            if (el.type === "checkbox") {
+              el.checked = Boolean(data[key]);
+            } else {
+              el.value = data[key];
+            }
+          });
+          syncFranchiseField();
+        });
+      });
+
+      document.getElementById("reset-btn").addEventListener("click", function () {
+        setTimeout(syncFranchiseField, 0);
+      });
+
+      form.addEventListener("submit", function () {
+        submitLabel.textContent = "Computing Forecast...";
+      });
+    })();
+  </script>
 </body>
 </html>
