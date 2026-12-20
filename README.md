@@ -160,9 +160,9 @@ result = predictor.predict({
 | Team Member | Role | Key Files & Deliverables | Practical Works Covered | Video Segments |
 | :--- | :--- | :--- | :---: | :---: |
 | **Rasul Rahimov (`rrrasl`)** | **Machine Learning (Person 1)** | `src/train_model.py`, `src/predictor.py`, `src/features.py`, `src/schemas.py`, `src/model.joblib`, `tests/test_predictor.py` | **PW#1, PW#3**, Bonus Design Patterns | Segments **3 & 4** |
-| **[Teammate 2]** | **Backend (Person 2)** | `src/app.py` (static & dynamic routes, form validation, `/health`), `tests/test_app.py` | **PW#1, PW#2, PW#3** | Segments **1 & 2** |
+| **Riad Rahimbayov** | **Backend (Person 2)** | `src/app.py` (static & dynamic routes, form validation, `/health`), `tests/test_app.py` | **PW#1, PW#2, PW#3** | Segments **1 & 2** |
 | **Narmina Rzayeva (`horumasy`)** | **Frontend (Person 3)** | `src/templates/index.html`, `src/templates/result.html`, `src/static/style.css`, UX & user scenarios in `README.md` | **PW#1, PW#2**, `README.md` | Segments **0 & 7** |
-| **[Teammate 4]** | **DevOps & Cloud (Person 4)** | `Dockerfile`, `.dockerignore`, `.github/workflows/ci.yml`, `.github/workflows/cd.yml`, Render deploy, UptimeRobot monitor | **PW#4, PW#5, PW#6, PW#7, PW#8** | Segments **5 & 6** |
+| **Raul Ahmadzada** | **DevOps & Cloud (Person 4)** | `Dockerfile`, `.dockerignore`, `.github/workflows/ci.yml`, `.github/workflows/cd.yml`, Render deploy, UptimeRobot monitor | **PW#4, PW#5, PW#6, PW#7, PW#8** | Segments **5 & 6** |
 
 ---
 
