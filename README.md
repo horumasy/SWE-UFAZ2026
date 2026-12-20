@@ -82,7 +82,20 @@ python -m src.train_model
 
 ## User Requirements & Usage Scenarios
 
-> *To be filled in by Narmina Rzayeva (Frontend) alongside the UI templates.*
+### Frontend Requirements & UI Usage Scenarios *(Narmina Rzayeva — Person 3)*
+
+#### Functional & Non-Functional UI Requirements (`FURPS`)
+- **FR1 — Pre-Release Attribute Entry:** Studio analysts and film enthusiasts can configure 12 pre-release attributes (`title`, `budget`, `runtime`, `primary_genre`, `secondary_genre`, `release_month`, `release_year`, `original_language`, `director`, `lead_actors`, `is_franchise`, and `prior_franchise_revenue`) via `src/templates/index.html`.
+- **FR2 — One-Click Holdout Benchmarking:** Users can populate verified 2023–2025 cinema benchmarks (*Dune: Part Two*, *Oppenheimer*, *Zootopia 2*, *The Substance*) in a single click to inspect out-of-sample model behavior.
+- **FR3 — Visual Forecast Dashboard:** Submitting the form renders `src/templates/result.html` with headline KPIs (Worldwide Gross, Estimated Net Profit, ROI Multiple), theatrical tier classification, normalized horizontal rating/ROI bars, and ensemble telemetry.
+- **FR4 — Graceful Validation Feedback:** Invalid payloads raise `InvalidMovieInputError` and display an accessible inline error banner while preserving previously entered form values.
+- **NFR1 — Usability & Nielsen's Heuristics:** Implements *Error Prevention* (HTML5 numeric bounds + dynamic disabling of `prior_franchise_revenue` for non-franchise films), *Recognition Rather Than Recall* (`<datalist>` autocomplete for historical directors), *Visibility of System Status* (active computation state on submit), and *Aesthetic & Minimalist Design* (high-contrast dark obsidian & crimson-orange hierarchy in `src/static/style.css`).
+- **NFR2 — Responsive Cross-Device Layout:** CSS Grid breakpoints adapt seamlessly across desktop (`1120px`), tablet (`860px`), and mobile (`640px`) viewports without external CSS frameworks.
+
+#### Primary UI Usage Scenarios (Use Cases)
+1. **Scenario 1 — Tentpole Sequel Greenlight (*Franchise Flow*):** A producer evaluates a `$190M` sci-fi sequel releasing in February, enables **Part of an Existing Franchise**, enters `$410.67M` prior installment revenue, and receives a **Blockbuster** tier projection alongside ROI multiple and audience acclaim bars.
+2. **Scenario 2 — Original Mid-Budget Indie Assessment (*Non-Franchise Flow*):** An independent distributor enters an `$17.5M` original horror feature (`is_franchise` unchecked, prior franchise field automatically locked) to verify break-even thresholds and audience rating category before acquiring theatrical rights.
+3. **Scenario 3 — Boundary & Error Recovery (*Alternative Flow*):** A user submits an out-of-range budget (`$50`) or malformed value; the UI intercepts invalid bounds on the client or surfaces the backend `InvalidMovieInputError` banner while retaining all other form fields for immediate correction.
 
 ---
 
