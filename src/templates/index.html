@@ -1,397 +1,97 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Movie Success Predictor — Pre-Release Box Office &amp; Rating Intelligence</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0c09">
+  <meta name="description" content="Explore the potential of your next movie with CinePredict, a machine-learning powered cinema forecasting project.">
+  <title>CinePredict — Discover a film's potential</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </head>
 <body>
   {% set fd = form_data if form_data is defined and form_data else {} %}
-  {% set genre_options = genres if genres is defined and genres else [
-    'Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary',
-    'Drama', 'Family', 'Fantasy', 'History', 'Horror', 'Music',
-    'Mystery', 'Romance', 'Science Fiction', 'Thriller', 'War', 'Western'
-  ] %}
-  {% set language_options = languages if languages is defined and languages else {
-    'en': 'English (en)',
-    'fr': 'French (fr)',
-    'es': 'Spanish (es)',
-    'ja': 'Japanese (ja)',
-    'ko': 'Korean (ko)',
-    'hi': 'Hindi (hi)',
-    'de': 'German (de)',
-    'zh': 'Chinese (zh)',
-    'it': 'Italian (it)',
-    'ru': 'Russian (ru)',
-    'pt': 'Portuguese (pt)'
-  } %}
-  {% set month_options = [
-    (1, 'January'), (2, 'February'), (3, 'March'), (4, 'April'),
-    (5, 'May'), (6, 'June'), (7, 'July — Summer Peak'), (8, 'August'),
-    (9, 'September'), (10, 'October'), (11, 'November — Holiday Window'), (12, 'December — Awards & Holiday')
-  ] %}
-  {% set director_suggestions = [
-    'Christopher Nolan', 'Denis Villeneuve', 'James Cameron', 'Steven Spielberg',
-    'Greta Gerwig', 'Peter Jackson', 'Ridley Scott', 'Quentin Tarantino',
-    'Martin Scorsese', 'Jon M. Chu', 'George Miller', 'Todd Phillips',
-    'Matt Reeves', 'Ryan Coogler', 'James Gunn', 'Alfonso Cuarón'
-  ] %}
+  {% set genre_options = genres if genres is defined and genres else ['Action','Adventure','Animation','Comedy','Crime','Documentary','Drama','Family','Fantasy','History','Horror','Music','Mystery','Romance','Science Fiction','Thriller','War','Western'] %}
+  {% set language_options = languages if languages is defined and languages else {'en':'English (en)','fr':'French (fr)','es':'Spanish (es)','ja':'Japanese (ja)','ko':'Korean (ko)','hi':'Hindi (hi)','de':'German (de)','zh':'Chinese (zh)','it':'Italian (it)','ru':'Russian (ru)','pt':'Portuguese (pt)'} %}
+  {% set month_options = [(1,'January'),(2,'February'),(3,'March'),(4,'April'),(5,'May'),(6,'June'),(7,'July — Summer peak'),(8,'August'),(9,'September'),(10,'October'),(11,'November — Holiday window'),(12,'December — Awards & holiday')] %}
+  {% set director_suggestions = ['Christopher Nolan','Denis Villeneuve','James Cameron','Steven Spielberg','Greta Gerwig','Peter Jackson','Ridley Scott','Quentin Tarantino','Martin Scorsese','Jon M. Chu','George Miller','Todd Phillips','Matt Reeves','Ryan Coogler','James Gunn','Alfonso Cuarón'] %}
 
-  <div class="page-shell">
-    <header class="hero-banner">
-      <div class="hero-topbar">
-        <a href="/" class="brand-mark">
-          <span class="brand-dot"></span>
-          <span>CineForecast</span>
-        </a>
-        <nav class="hero-nav" aria-label="Primary">
-          <a href="#predictor-workspace">Predictor</a>
-          <a href="/health">System Health</a>
-          <a href="#predictor-workspace" class="pill-cta">
-            <span>Run Forecast</span>
-            <span class="pill-cta-arrow" aria-hidden="true">&rarr;</span>
-          </a>
-        </nav>
-      </div>
+  <header class="site-header" id="top">
+    <a class="brand" href="/" aria-label="CinePredict home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M13 8.5a3 3 0 0 0-4.5 2.6v17.8a3 3 0 0 0 4.5 2.6l16-8.9a3 3 0 0 0 0-5.2z" fill="currentColor"/></svg></span><span>Cine<span>Predict</span></span></a>
+    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav"><span></span><span></span></button>
+    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+      <a href="#top">Home</a><a href="#how-it-works">How it works</a><a href="#examples">Examples</a><a href="/health" target="_blank" rel="noopener">System health <span class="health-dot" id="nav-health-dot"></span></a>
+      <a class="nav-cta" href="#prediction-form">Predict a movie</a>
+    </nav>
+  </header>
 
-      <div class="hero-grid">
-        <div>
-          <span class="hero-eyebrow">Pre-Release Cinema Intelligence</span>
-          <h1 class="hero-title">Movie Success<br>Predictor</h1>
-        </div>
-        <div class="hero-aside">
-          <p class="hero-aside-lead">Forecast box office performance before cameras roll.</p>
-          <p class="hero-aside-sub">
-            Powered by leak-free Random Forest &amp; Extra Trees ensembles trained on 6,200+ theatrical releases (2000–2026).
-          </p>
+  <main>
+    <section class="hero-section" aria-labelledby="hero-title">
+      <div class="hero-backdrop" role="img" aria-label="Cinematic still to be supplied by the project team"></div>
+      <div class="hero-layout">
+        <div class="hero-content">
+          <h1 id="hero-title"><span class="hero-line">Every film has a story.</span><span class="hero-line">What's its potential?</span></h1>
+          <p class="hero-copy">Go beyond the script. Explore the box-office potential and audience reception of a movie before its release.</p>
+          <a class="button button-primary hero-cta" href="#prediction-form">Discover your film's potential</a>
         </div>
       </div>
+    </section>
 
-      <div class="hero-highlights">
-        <div>
-          <span class="highlight-num">#01</span>
-          <span class="highlight-label">Worldwide Box Office</span>
-        </div>
-        <div>
-          <span class="highlight-num">#02</span>
-          <span class="highlight-label">ROI &amp; Success Tier</span>
-        </div>
-        <div>
-          <span class="highlight-num">#03</span>
-          <span class="highlight-label">Audience Rating (1–10)</span>
-        </div>
-        <div>
-          <span class="highlight-num">#04</span>
-          <span class="highlight-label">24 Pre-Release Signals</span>
-        </div>
+    <section class="intro-strip" id="how-it-works">
+      <div class="intro-content"><h2>From an idea<br>to <span>an insight.</span></h2><p>CinePredict uses movie attributes and historical cinema data to estimate how a film could perform. Add a few details, run the model, and explore the forecast.</p></div>
+      <div class="steps-grid">
+        <article class="step-item"><span class="step-number">01</span><h3>Describe the film</h3><p>Enter its budget, genre, release window and creative team.</p></article>
+        <article class="step-item"><span class="step-number">02</span><h3>Run the prediction</h3><p>Our trained machine-learning pipelines process the pre-release profile.</p></article>
+        <article class="step-item"><span class="step-number">03</span><h3>Explore the outlook</h3><p>Review projected revenue, ROI, success tier and audience rating.</p></article>
       </div>
-    </header>
+    </section>
 
-    <main id="predictor-workspace" class="workspace-section">
-      <div class="section-intro">
-        <div>
-          <span class="section-kicker">Configure Parameters</span>
-          <h2 class="section-heading">Enter Pre-Release Film Attributes</h2>
-        </div>
-        <p class="section-desc">
-          Supply budget, release window, genre pairing, and creative team track records—or load a holdout cinema benchmark in one click.
-        </p>
+    <section class="examples-section" id="examples">
+      <div class="section-heading-row"><div><h2>Past films.<br><span>Predicted outcomes.</span></h2></div></div>
+      <div class="benchmark-grid" id="benchmark-grid" aria-live="polite">
+        <div class="benchmark-loading">Loading benchmark movies from CinePredict…</div>
       </div>
+    </section>
 
-      <div class="preset-bar" aria-label="Quick-fill movie presets">
-        <span class="preset-label">Quick Benchmarks:</span>
-        <button type="button" class="preset-chip" data-preset="dune">Dune: Part Two (2024)</button>
-        <button type="button" class="preset-chip" data-preset="oppenheimer">Oppenheimer (2023)</button>
-        <button type="button" class="preset-chip" data-preset="zootopia">Zootopia 2 (2025)</button>
-        <button type="button" class="preset-chip" data-preset="substance">The Substance (2024)</button>
-      </div>
-
-      {% if error %}
-      <div class="alert-error" role="alert">
-        <span class="alert-tag">Invalid Input</span>
-        <p>{{ error }}</p>
-      </div>
-      {% endif %}
-
-      <form action="/predict" method="post" class="predictor-card" id="prediction-form">
+    <section class="prediction-section" id="prediction">
+      <div class="prediction-heading"><div><p class="section-label">03 — YOUR TURN</p><h2>Let's predict<br><span>your next big story.</span></h2></div><p>Tell us what you're making. We'll turn the details into a data-driven forecast.</p></div>
+      {% if error %}<div class="alert-error" role="alert"><strong>We couldn't process that submission.</strong><p>{{ error }}</p></div>{% endif %}
+      <form action="{{ url_for('predict') }}" method="post" class="prediction-form" id="prediction-form">
+        <div class="form-topline"><span>FILM PROFILE</span><span><i class="required-star">*</i> Required fields</span></div>
+        <div class="form-section-title"><span>01</span><div><h3>The essentials</h3><p>Start with the film's identity and production scale.</p></div></div>
         <div class="form-grid">
-          <div class="field-group field-span-2">
-            <label for="title">Project / Working Title</label>
-            <input
-              type="text"
-              id="title"
-              name="title"
-              placeholder="e.g., Galactic Horizon"
-              value="{{ fd.get('title', '') }}"
-            >
-          </div>
-
-          <div class="field-group">
-            <label for="budget">Production Budget (USD) <span class="req">*</span></label>
-            <input
-              type="number"
-              id="budget"
-              name="budget"
-              min="1000"
-              max="1000000000"
-              step="any"
-              required
-              placeholder="e.g., 150000000"
-              value="{{ fd.get('budget', '') }}"
-            >
-            <span class="field-hint">Range: $1,000 – $1,000,000,000</span>
-          </div>
-
-          <div class="field-group">
-            <label for="runtime">Expected Runtime (Minutes)</label>
-            <input
-              type="number"
-              id="runtime"
-              name="runtime"
-              min="30"
-              max="360"
-              step="1"
-              value="{{ fd.get('runtime', '120') }}"
-            >
-            <span class="field-hint">Theatrical range: 30 – 360 min</span>
-          </div>
-
-          <div class="field-group">
-            <label for="primary_genre">Primary Genre <span class="req">*</span></label>
-            {% set selected_primary = fd.get('primary_genre', 'Science Fiction') %}
-            <select id="primary_genre" name="primary_genre" required>
-              {% for genre in genre_options %}
-              <option value="{{ genre }}" {% if selected_primary == genre %}selected{% endif %}>{{ genre }}</option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="field-group">
-            <label for="secondary_genre">Secondary Genre <span class="opt">(Optional)</span></label>
-            {% set selected_secondary = fd.get('secondary_genre', '') %}
-            <select id="secondary_genre" name="secondary_genre">
-              <option value="" {% if not selected_secondary %}selected{% endif %}>None — Single Genre</option>
-              {% for genre in genre_options %}
-              <option value="{{ genre }}" {% if selected_secondary == genre %}selected{% endif %}>{{ genre }}</option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="field-group">
-            <label for="release_month">Target Release Month</label>
-            {% set selected_month = (fd.get('release_month', 7) | int) %}
-            <select id="release_month" name="release_month">
-              {% for m_num, m_label in month_options %}
-              <option value="{{ m_num }}" {% if selected_month == m_num %}selected{% endif %}>{{ m_num }} — {{ m_label }}</option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="field-group">
-            <label for="release_year">Release Year</label>
-            <input
-              type="number"
-              id="release_year"
-              name="release_year"
-              min="1980"
-              max="2035"
-              step="1"
-              value="{{ fd.get('release_year', '2026') }}"
-            >
-          </div>
-
-          <div class="field-group">
-            <label for="original_language">Original Language</label>
-            {% set selected_lang = fd.get('original_language', 'en') %}
-            <select id="original_language" name="original_language">
-              {% for code, label in language_options.items() %}
-              <option value="{{ code }}" {% if selected_lang == code %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="field-group">
-            <label for="director">Director <span class="opt">(Optional)</span></label>
-            <input
-              type="text"
-              id="director"
-              name="director"
-              list="director-list"
-              placeholder="e.g., Denis Villeneuve"
-              value="{{ fd.get('director', '') }}"
-            >
-            <datalist id="director-list">
-              {% for dir_name in director_suggestions %}
-              <option value="{{ dir_name }}"></option>
-              {% endfor %}
-            </datalist>
-            <span class="field-hint">Matched against 3,070+ historical director profiles</span>
-          </div>
-
-          <div class="field-group field-span-2">
-            <label for="lead_actors">Top-Billed Lead Actors <span class="opt">(Optional, comma-separated)</span></label>
-            <input
-              type="text"
-              id="lead_actors"
-              name="lead_actors"
-              placeholder="e.g., Timothée Chalamet, Zendaya"
-              value="{{ fd.get('lead_actors', '') }}"
-            >
-            <span class="field-hint">Up to 3 leads matched against 5,000+ actor box-office records</span>
-          </div>
-
-          <div class="franchise-box field-span-2">
-            <label class="checkbox-row" for="is_franchise">
-              <input
-                type="checkbox"
-                id="is_franchise"
-                name="is_franchise"
-                {% if fd.get('is_franchise') in ['on', 'true', 'True', '1', True] %}checked{% endif %}
-              >
-              <span>
-                <strong>Part of an Existing Franchise / Sequel</strong>
-                <small>Enable if the film continues an established cinematic IP or trilogy.</small>
-              </span>
-            </label>
-
-            <div class="field-group franchise-revenue-field">
-              <label for="prior_franchise_revenue">Prior Installment Box Office (USD) <span class="opt">(Optional)</span></label>
-              <input
-                type="number"
-                id="prior_franchise_revenue"
-                name="prior_franchise_revenue"
-                min="0"
-                max="5000000000"
-                step="any"
-                placeholder="e.g., 410668500"
-                value="{{ fd.get('prior_franchise_revenue', '') }}"
-              >
-            </div>
+          <div class="field field-wide"><label for="title">Movie title <span class="optional">Optional</span></label><input id="title" name="title" type="text" placeholder="e.g. The Last Horizon" value="{{ fd.get('title','') }}"></div>
+          <div class="field"><label for="budget">Production budget (USD) <i class="required-star">*</i></label><div class="input-prefix"><span>$</span><input id="budget" name="budget" type="number" min="1000" max="1000000000" step="any" required placeholder="150000000" value="{{ fd.get('budget','') }}"></div><small>Between $1,000 and $1 billion</small></div>
+          <div class="field"><label for="runtime">Expected runtime <span class="optional">Minutes</span></label><div class="input-suffix"><input id="runtime" name="runtime" type="number" min="30" max="360" step="1" value="{{ fd.get('runtime','120') }}"><span>min</span></div></div>
+          <div class="field"><label for="primary_genre">Primary genre <i class="required-star">*</i></label><select id="primary_genre" name="primary_genre" required>{% set selected_primary = fd.get('primary_genre','Science Fiction') %}{% for genre in genre_options %}<option value="{{ genre }}" {% if selected_primary == genre %}selected{% endif %}>{{ genre }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="secondary_genre">Secondary genre <span class="optional">Optional</span></label><select id="secondary_genre" name="secondary_genre"><option value="">None</option>{% for genre in genre_options %}<option value="{{ genre }}" {% if fd.get('secondary_genre','') == genre %}selected{% endif %}>{{ genre }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-divider"></div>
+        <div class="form-section-title"><span>02</span><div><h3>Release & creative team</h3><p>Timing, language and talent can all shape a film's journey.</p></div></div>
+        <div class="form-grid">
+          <div class="field"><label for="release_month">Target release month</label><select id="release_month" name="release_month">{% set selected_month = fd.get('release_month',7)|int %}{% for m_num,m_label in month_options %}<option value="{{ m_num }}" {% if selected_month == m_num %}selected{% endif %}>{{ m_label }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="release_year">Release year</label><input id="release_year" name="release_year" type="number" min="1980" max="2035" value="{{ fd.get('release_year','2026') }}"></div>
+          <div class="field"><label for="original_language">Original language</label><select id="original_language" name="original_language">{% for code,label in language_options.items() %}<option value="{{ code }}" {% if fd.get('original_language','en') == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="director">Director <span class="optional">Optional</span></label><input id="director" name="director" type="text" list="director-list" placeholder="e.g. Denis Villeneuve" value="{{ fd.get('director','') }}"><datalist id="director-list">{% for dir_name in director_suggestions %}<option value="{{ dir_name }}"></option>{% endfor %}</datalist><small>Suggestions from historical director profiles</small></div>
+          <div class="field"><label for="lead_actors">Lead actors <span class="optional">Optional · comma-separated</span></label><input id="lead_actors" name="lead_actors" type="text" placeholder="e.g. Florence Pugh, Timothée Chalamet" value="{{ fd.get('lead_actors','') }}"><small>Enter up to three lead performers.</small></div>
+          <div class="franchise-panel">
+            <label class="switch-label" for="is_franchise"><span><strong>Part of an existing franchise?</strong><small>Enable this for a sequel or a film based on an established cinematic property.</small></span><input type="checkbox" id="is_franchise" name="is_franchise" {% if fd.get('is_franchise') in ['on','true','True','1',True] %}checked{% endif %}><span class="switch-ui" aria-hidden="true"></span></label>
+            <div class="field franchise-revenue-field" id="franchise-revenue-wrap"><label for="prior_franchise_revenue">Previous installment box office <span class="optional">USD · Optional</span></label><div class="input-prefix"><span>$</span><input id="prior_franchise_revenue" name="prior_franchise_revenue" type="number" min="0" max="5000000000" step="any" placeholder="410668500" value="{{ fd.get('prior_franchise_revenue','') }}"></div></div>
           </div>
         </div>
-
-        <div class="form-actions">
-          <button type="reset" class="btn-ghost" id="reset-btn">Reset Fields</button>
-          <button type="submit" class="btn-submit" id="submit-btn">
-            <span id="submit-label">Generate Box Office Forecast</span>
-            <span class="btn-submit-arrow" aria-hidden="true">&rarr;</span>
-          </button>
-        </div>
+        <div class="form-submit-row"><p>Your information is used to generate this forecast and is not displayed publicly.</p><div class="form-buttons"><button type="reset" class="button button-quiet" id="reset-btn">Reset form</button><button type="submit" class="button button-primary" id="submit-btn"><span id="submit-label">Generate prediction</span></button></div></div>
       </form>
-    </main>
+    </section>
+  </main>
 
-    <footer class="site-footer">
-      <span>UE606 Software Engineering — UFAZ 2026</span>
-      <span>Leak-Free TMDB Theatrical Ensemble (Random Forest + Extra Trees)</span>
-    </footer>
-  </div>
-
-  <script>
-    (function () {
-      const PRESETS = {
-        dune: {
-          title: "Dune: Part Two",
-          budget: 190000000,
-          runtime: 167,
-          primary_genre: "Science Fiction",
-          secondary_genre: "Adventure",
-          release_month: "2",
-          release_year: 2024,
-          original_language: "en",
-          director: "Denis Villeneuve",
-          lead_actors: "Timothée Chalamet, Zendaya",
-          is_franchise: true,
-          prior_franchise_revenue: 410668500
-        },
-        oppenheimer: {
-          title: "Oppenheimer",
-          budget: 100000000,
-          runtime: 181,
-          primary_genre: "Drama",
-          secondary_genre: "History",
-          release_month: "7",
-          release_year: 2023,
-          original_language: "en",
-          director: "Christopher Nolan",
-          lead_actors: "Cillian Murphy, Emily Blunt",
-          is_franchise: false,
-          prior_franchise_revenue: ""
-        },
-        zootopia: {
-          title: "Zootopia 2",
-          budget: 150000000,
-          runtime: 108,
-          primary_genre: "Animation",
-          secondary_genre: "Adventure",
-          release_month: "11",
-          release_year: 2025,
-          original_language: "en",
-          director: "Jared Bush",
-          lead_actors: "Ginnifer Goodwin, Jason Bateman",
-          is_franchise: true,
-          prior_franchise_revenue: 1025521689
-        },
-        substance: {
-          title: "The Substance",
-          budget: 17500000,
-          runtime: 142,
-          primary_genre: "Horror",
-          secondary_genre: "Science Fiction",
-          release_month: "9",
-          release_year: 2024,
-          original_language: "en",
-          director: "Coralie Fargeat",
-          lead_actors: "Demi Moore, Margaret Qualley",
-          is_franchise: false,
-          prior_franchise_revenue: ""
-        }
-      };
-
-      const form = document.getElementById("prediction-form");
-      const franchiseCheckbox = document.getElementById("is_franchise");
-      const priorRevenueInput = document.getElementById("prior_franchise_revenue");
-      const submitLabel = document.getElementById("submit-label");
-
-      function syncFranchiseField() {
-        const enabled = franchiseCheckbox.checked;
-        priorRevenueInput.disabled = !enabled;
-        if (!enabled) {
-          priorRevenueInput.value = "";
-        }
-      }
-
-      franchiseCheckbox.addEventListener("change", syncFranchiseField);
-      syncFranchiseField();
-
-      document.querySelectorAll(".preset-chip").forEach(function (chip) {
-        chip.addEventListener("click", function () {
-          const data = PRESETS[chip.dataset.preset];
-          if (!data) return;
-          Object.keys(data).forEach(function (key) {
-            const el = form.elements.namedItem(key);
-            if (!el) return;
-            if (el.type === "checkbox") {
-              el.checked = Boolean(data[key]);
-            } else {
-              el.value = data[key];
-            }
-          });
-          syncFranchiseField();
-        });
-      });
-
-      document.getElementById("reset-btn").addEventListener("click", function () {
-        setTimeout(syncFranchiseField, 0);
-      });
-
-      form.addEventListener("submit", function () {
-        submitLabel.textContent = "Computing Forecast...";
-      });
-    })();
-  </script>
+  <footer class="site-footer">
+    <div class="footer-main"><div class="footer-brand-block"><a class="brand footer-brand" href="#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M13 8.5a3 3 0 0 0-4.5 2.6v17.8a3 3 0 0 0 4.5 2.6l16-8.9a3 3 0 0 0 0-5.2z" fill="currentColor"/></svg></span><span>Cine<span>Predict</span></span></a><p>Every film has a story.<br>We help explore its potential.</p></div>
+      <div class="footer-links"><div><h3>Explore</h3><a href="#top">Home</a><a href="#how-it-works">How it works</a><a href="#examples">Examples</a><a href="#prediction-form">Make a prediction</a></div><div><h3>Project</h3><a href="/health" target="_blank" rel="noopener">System health</a><a href="https://github.com/horumasy/SWE-UFAZ2026" target="_blank" rel="noopener">GitHub repository</a></div></div>
+    </div>
+    <div class="footer-bottom" id="about-team"><span>UFAZ Software Engineering · 2026</span><span>Narmina Rzayeva · Riad Rahimbayov · Rasul Rahimov · Raul Ahmadzada</span><a href="#top">Back to top ↑</a></div>
+  </footer>
 </body>
 </html>
