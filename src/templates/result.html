@@ -1,34 +1,197 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0c09">
-  <title>{{ result.title }} — CinePredict results</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ (result.title if result is defined else 'Forecast Result') }} — Movie Success Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="result-page">
-  {% set res = result %}
-  {% set tier_lower = res.success_tier|string|lower %}
+<body>
+  {% set res = result if result is defined else (prediction if prediction is defined else {
+    'title': title | default('Untitled Movie'),
+    'predicted_revenue': predicted_revenue | default(0),
+    'predicted_revenue_formatted': predicted_revenue_formatted | default('$0'),
+    'estimated_profit': estimated_profit | default(0),
+    'estimated_profit_formatted': estimated_profit_formatted | default('$0'),
+    'roi_multiple': roi_multiple | default(0.0),
+    'roi_percentage': roi_percentage | default(0.0),
+    'success_tier': success_tier | default('Modest / Break-Even'),
+    'predicted_rating': predicted_rating | default(0.0),
+    'rating_category': rating_category | default('Positive Reception'),
+    'overall_verdict': overall_verdict | default('Forecast completed successfully.'),
+    'input_summary': input_summary | default({}),
+    'model_info': model_info | default({})
+  }) %}
+
+  {% set tier_lower = (res.success_tier | string | lower) %}
   {% set tier_class = 'tier-blockbuster' if 'blockbuster' in tier_lower else ('tier-hit' if 'hit' in tier_lower else ('tier-bomb' if 'bomb' in tier_lower else 'tier-modest')) %}
-  {% set rating_pct = [[(res.predicted_rating|float) * 10, 0]|max, 100]|min %}
-  {% set roi_pct = [[(res.roi_multiple|float) * 20, 0]|max, 100]|min %}
-  <header class="site-header"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M13 8.5a3 3 0 0 0-4.5 2.6v17.8a3 3 0 0 0 4.5 2.6l16-8.9a3 3 0 0 0 0-5.2z" fill="currentColor"/></svg></span><span>Cine<span>Predict</span></span></a><nav class="main-nav result-nav"><a href="/#how-it-works">How it works</a><a href="/health" target="_blank" rel="noopener">System health</a><a class="nav-cta" href="/">New prediction</a></nav></header>
-  <main class="result-main">
-    <section class="result-heading"><p class="section-label">YOUR CINEPREDICT REPORT</p><div class="result-title-row"><div><h1>{{ res.title }}</h1><p>{{ res.overall_verdict }}</p></div><span class="tier-badge {{ tier_class }}">{{ res.success_tier }}</span></div></section>
-    <section class="result-kpis" aria-label="Prediction summary">
-      <article class="result-kpi result-kpi-featured"><span class="kpi-label">PREDICTED WORLDWIDE GROSS</span><strong>{{ res.predicted_revenue_formatted }}</strong><small>Estimated theatrical revenue</small></article>
-      <article class="result-kpi"><span class="kpi-label">ESTIMATED PROFIT</span><strong class="{% if res.estimated_profit|float < 0 %}negative{% endif %}">{{ res.estimated_profit_formatted }}</strong><small>Revenue minus production budget</small></article>
-      <article class="result-kpi"><span class="kpi-label">RETURN ON INVESTMENT</span><strong>{{ '%.2f'|format(res.roi_multiple|float) }}x</strong><small>{% if res.roi_percentage|float >= 0 %}+{% endif %}{{ '%.1f'|format(res.roi_percentage|float) }}% estimated ROI</small></article>
-    </section>
-    <section class="result-analysis"><div class="result-section-intro"><p class="section-label">PERFORMANCE INDICATORS</p><h2>Audience & financial outlook</h2><p>These indicators summarize the model's estimated audience rating and theatrical return.</p></div>
-      <div class="indicator-list"><div class="indicator"><div class="indicator-top"><span>Predicted audience rating</span><strong>{{ '%.2f'|format(res.predicted_rating|float) }} / 10</strong></div><div class="indicator-track"><span style="width: {{ '%.1f'|format(rating_pct) }}%"></span></div><small>{{ res.rating_category }}</small></div>
-      <div class="indicator"><div class="indicator-top"><span>ROI multiple</span><strong>{{ '%.2f'|format(res.roi_multiple|float) }}x</strong></div><div class="indicator-track"><span style="width: {{ '%.1f'|format(roi_pct) }}%"></span></div><small>{{ res.success_tier }}</small></div></div>
-    </section>
-    <section class="result-details"><article><p class="section-label">THE INPUT</p><h2>Film profile</h2>{% if res.input_summary %}<dl class="spec-list">{% for key,val in res.input_summary.items() %}<div><dt>{{ key|replace('_',' ')|title }}</dt><dd>{% if val is sameas true %}Yes{% elif val is sameas false %}No{% elif val is none or val == '' or val == [] %}—{% elif val is iterable and val is not string and val is not mapping %}{{ val|join(', ') }}{% elif key in ['budget','prior_franchise_revenue'] and val is number %}${{ '{:,.0f}'.format(val) }}{% else %}{{ val }}{% endif %}</dd></div>{% endfor %}</dl>{% endif %}</article>
-      <article><p class="section-label">THE MODEL</p><h2>Prediction details</h2>{% if res.model_info %}<dl class="spec-list">{% for key,val in res.model_info.items() %}<div><dt>{{ key|replace('_',' ')|title }}</dt><dd>{% if val is none or val == '' %}—{% else %}{{ val }}{% endif %}</dd></div>{% endfor %}</dl>{% else %}<p class="result-muted">Forecast generated by the CinePredict machine-learning pipeline.</p>{% endif %}<p class="result-disclaimer">This is an experimental model estimate, not a guarantee of commercial performance.</p></article></section>
-    <div class="result-actions"><a class="button button-primary" href="/">Predict another film <span>↗</span></a><a class="button button-quiet" href="/#examples">Explore benchmarks</a></div>
-  </main>
-  <footer class="site-footer"><div class="footer-main"><div class="footer-brand-block"><a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M13 8.5a3 3 0 0 0-4.5 2.6v17.8a3 3 0 0 0 4.5 2.6l16-8.9a3 3 0 0 0 0-5.2z" fill="currentColor"/></svg></span><span>Cine<span>Predict</span></span></a><p>Every film has a story.<br>We help explore its potential.</p></div><div class="footer-links"><div><h3>Explore</h3><a href="/">Home</a><a href="/#how-it-works">How it works</a><a href="/#examples">Examples</a></div><div><h3>Project</h3><a href="/health" target="_blank" rel="noopener">System health</a><a href="https://github.com/horumasy/SWE-UFAZ2026" target="_blank" rel="noopener">GitHub repository</a></div></div></div><div class="footer-bottom"><span>UFAZ Software Engineering · 2026</span><span>Narmina Rzayeva · Riad Rahimbayov · Rasul Rahimov · Raul Ahmadzada</span><a href="#top">Back to top ↑</a></div></footer>
+  {% set rating_pct = [[(res.predicted_rating | float) * 10, 4] | max, 100] | min %}
+  {% set roi_pct = [[(res.roi_multiple | float) * 20, 6] | max, 100] | min %}
+
+  <div class="page-shell">
+    <header class="hero-banner hero-banner-compact">
+      <div class="hero-topbar">
+        <a href="/" class="brand-mark">
+          <span class="brand-dot"></span>
+          <span>CineForecast</span>
+        </a>
+        <nav class="hero-nav" aria-label="Primary">
+          <a href="/">New Forecast</a>
+          <a href="/health">System Health</a>
+          <a href="/" class="pill-cta">
+            <span>Analyze Another Film</span>
+            <span class="pill-cta-arrow" aria-hidden="true">&larr;</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="result-hero-body">
+        <div>
+          <span class="hero-eyebrow">Pre-Release Theatrical Forecast</span>
+          <h1 class="result-movie-title">{{ res.title }}</h1>
+          <p class="result-verdict">{{ res.overall_verdict }}</p>
+        </div>
+        <div class="tier-badge-wrap">
+          <span class="tier-caption">Projected Theatrical Tier</span>
+          <span class="tier-badge {{ tier_class }}">{{ res.success_tier }}</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="results-dashboard">
+      <section class="kpi-grid" aria-label="Headline Financial &amp; Audience Projections">
+        <article class="kpi-card kpi-card-featured">
+          <span class="kpi-index">#01 // WORLDWIDE GROSS</span>
+          <strong class="kpi-value">{{ res.predicted_revenue_formatted }}</strong>
+          <span class="kpi-sub">Projected global theatrical box office</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-index">#02 // ESTIMATED NET DELTA</span>
+          <strong class="kpi-value {% if (res.estimated_profit | float) < 0 %}text-negative{% endif %}">
+            {{ res.estimated_profit_formatted }}
+          </strong>
+          <span class="kpi-sub">Gross revenue minus production budget</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-index">#03 // RETURN ON INVESTMENT</span>
+          <strong class="kpi-value">{{ "%.2f"|format(res.roi_multiple | float) }}x</strong>
+          <span class="kpi-sub">
+            {% if (res.roi_percentage | float) >= 0 %}+{% endif %}{{ "%.1f"|format(res.roi_percentage | float) }}% ROI ratio
+          </span>
+        </article>
+      </section>
+
+      <section class="trend-panel">
+        <div class="trend-intro">
+          <span class="section-kicker">Performance Indexes</span>
+          <h2 class="section-heading">Audience &amp; Return Trajectory</h2>
+          <p class="section-desc">
+            Normalized pre-release indicators mapping audience reception (`1–10` scale) alongside theatrical capital recovery (`5.0x+` blockbuster ceiling).
+          </p>
+        </div>
+
+        <div class="trend-bars">
+          <div class="metric-bar-card">
+            <div class="metric-bar-header">
+              <span class="metric-bar-title">Audience Rating</span>
+              <span class="metric-bar-tag">{{ res.rating_category }}</span>
+            </div>
+            <div class="metric-track">
+              <div class="metric-fill" style="width: {{ '%.1f'|format(rating_pct) }}%;">
+                <span class="metric-fill-value">{{ "%.2f"|format(res.predicted_rating | float) }} / 10</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="metric-bar-card">
+            <div class="metric-bar-header">
+              <span class="metric-bar-title">Theatrical ROI Multiple</span>
+              <span class="metric-bar-tag">{{ res.success_tier }}</span>
+            </div>
+            <div class="metric-track">
+              <div class="metric-fill" style="width: {{ '%.1f'|format(roi_pct) }}%;">
+                <span class="metric-fill-value">{{ "%.2f"|format(res.roi_multiple | float) }}x Budget</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="details-grid">
+        <article class="detail-card">
+          <span class="section-kicker">Input Specification</span>
+          <h3 class="detail-title">Submitted Pre-Release Profile</h3>
+          {% if res.input_summary %}
+          <dl class="spec-list">
+            {% for key, val in res.input_summary.items() %}
+            <div class="spec-row">
+              <dt>{{ key | replace('_', ' ') | title }}</dt>
+              <dd>
+                {% if val is sameas true %}
+                  Yes (Franchise)
+                {% elif val is sameas false %}
+                  No (Original IP)
+                {% elif val is none or val == '' or val == [] %}
+                  &mdash;
+                {% elif val is iterable and val is not string and val is not mapping %}
+                  {{ val | join(', ') }}
+                {% elif key in ['budget', 'prior_franchise_revenue'] and val is number %}
+                  ${{ "{:,.0f}".format(val) }}
+                {% else %}
+                  {{ val }}
+                {% endif %}
+              </dd>
+            </div>
+            {% endfor %}
+          </dl>
+          {% else %}
+          <p class="section-desc">Pre-release movie attributes validated via schema pipeline.</p>
+          {% endif %}
+        </article>
+
+        <article class="detail-card">
+          <span class="section-kicker">Inference Metadata</span>
+          <h3 class="detail-title">Ensemble Model Telemetry</h3>
+          {% if res.model_info %}
+          <dl class="spec-list">
+            {% for key, val in res.model_info.items() %}
+            <div class="spec-row">
+              <dt>{{ key | replace('_', ' ') | title }}</dt>
+              <dd>
+                {% if val is iterable and val is not string and val is not mapping %}
+                  {{ val | join(', ') }}
+                {% elif val is none or val == '' %}
+                  &mdash;
+                {% else %}
+                  {{ val }}
+                {% endif %}
+              </dd>
+            </div>
+            {% endfor %}
+          </dl>
+          {% else %}
+          <p class="section-desc">Predictions served by Singleton scikit-learn ensemble pipeline.</p>
+          {% endif %}
+
+          <div class="result-cta-row">
+            <a href="/" class="btn-submit">
+              <span>Run Another Simulation</span>
+              <span class="btn-submit-arrow" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>UE606 Software Engineering — UFAZ 2026</span>
+      <span>Leak-Free TMDB Theatrical Ensemble (Random Forest + Extra Trees)</span>
+    </footer>
+  </div>
 </body>
 </html>
