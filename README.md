@@ -13,7 +13,7 @@ Web application built with Flask and scikit-learn for **UE606 Software Engineeri
 
 ## Links
 
-- **Live deployment (Render):** `https://YOUR-SERVICE-NAME.onrender.com` *(update after PW#7 deploy)*
+- **Live deployment (Render):** https://swe-ufaz2026-movie-success-predictor.onrender.com
 - **Video presentation:** `https://youtu.be/YOUR_VIDEO_LINK` *(update before submission)*
 
 ## Team
@@ -55,14 +55,40 @@ docker build -t swe-ufaz2026:latest .
 docker run --rm -p 5000:5000 swe-ufaz2026:latest
 ```
 
+#### Running Tests Inside Docker
+
+**Linux / macOS / Git Bash:**
+
+```bash
+docker run --rm \
+  -v "$PWD:/workspace" \
+  -w /workspace \
+  swe-ufaz2026:latest pytest -v
+```
+
+**Windows PowerShell:**
+
+```powershell
+docker run --rm `
+  -v "${PWD}:/workspace" `
+  -w /workspace `
+  swe-ufaz2026:latest pytest -v
+```
+
+This runs the test suite inside a Docker container using the dependencies installed in the image, without including test files in the production image.
+
 ### Retraining the Model (Optional)
 
-A pre-trained bundle (`src/model.joblib`, 7.8 MB) is already tracked in the repository. To re-download the dataset and retrain offline:
+A pre-trained model bundle (`src/model.joblib`, approximately 7.8 MB) is already included in the repository, so downloading the dataset or retraining the model is not required to run the application.
+
+To download the raw TMDB dataset and retrain the models from scratch:
 
 ```bash
 pip install pyarrow
 python -m src.train_model
 ```
+
+The dataset is downloaded automatically when the required raw files are not available locally. The trained model bundle and evaluation metadata are then saved in `src/`.
 
 ---
 
@@ -82,12 +108,22 @@ python -m src.train_model
 
 ## User Requirements & Usage Scenarios
 
-### Frontend Requirements & UI Usage Scenarios *(Narmina Rzayeva — Person 3)*
+#### FURPS Requirements Classification
+
+The project requirements are organized according to the five FURPS quality categories:
+
+| Category | Requirement | Project Implementation |
+| :--- | :--- | :--- |
+| **Functionality** | FR1–FR4: Provide movie input, prediction, benchmarking, and validation. | Flask routes, movie input form, ML prediction pipeline, holdout benchmarks, and input validation. |
+| **Usability** | Provide an intuitive interface with clear feedback and error prevention. | HTML5 validation, director autocomplete, inline error messages, active computation state, and responsive layout. |
+| **Reliability** | Ensure consistent application behavior and handle invalid inputs and service failures. | Input validation, exception handling, automated tests, and `/health` endpoint. |
+| **Performance** | Minimize prediction latency and avoid unnecessary model loading. | Singleton model loading and reuse across requests, with pre-trained models loaded into memory. |
+| **Supportability** | Keep the application maintainable, testable, and easy to troubleshoot. | Modular Python architecture, Pytest suite, application logging, and documented project structure. |
 
 #### Functional & Non-Functional UI Requirements (`FURPS`)
 - **FR1 — Pre-Release Attribute Entry:** Studio analysts and film enthusiasts can configure 12 pre-release attributes (`title`, `budget`, `runtime`, `primary_genre`, `secondary_genre`, `release_month`, `release_year`, `original_language`, `director`, `lead_actors`, `is_franchise`, and `prior_franchise_revenue`) via `src/templates/index.html`.
 - **FR2 — One-Click Holdout Benchmarking:** Users can populate verified 2023–2025 cinema benchmarks (*Dune: Part Two*, *Oppenheimer*, *Zootopia 2*, *The Substance*) in a single click to inspect out-of-sample model behavior.
-- **FR3 — Visual Forecast Dashboard:** Submitting the form renders `src/templates/result.html` with headline KPIs (Worldwide Gross, Estimated Net Profit, ROI Multiple), theatrical tier classification, normalized horizontal rating/ROI bars, and ensemble telemetry.
+- **FR3 — Visual Forecast Dashboard:** Submitting the form renders `src/templates/result.html` with headline KPIs (Worldwide Gross, Estimated Net Profit, ROI Multiple), theatrical tier classification, horizontal rating and ROI indicators, and model prediction details.
 - **FR4 — Graceful Validation Feedback:** Invalid payloads raise `InvalidMovieInputError` and display an accessible inline error banner while preserving previously entered form values.
 - **NFR1 — Usability & Nielsen's Heuristics:** Implements *Error Prevention* (HTML5 numeric bounds + dynamic disabling of `prior_franchise_revenue` for non-franchise films), *Recognition Rather Than Recall* (`<datalist>` autocomplete for historical directors), *Visibility of System Status* (active computation state on submit), and *Aesthetic & Minimalist Design* (high-contrast dark obsidian & crimson-orange hierarchy in `src/static/style.css`).
 - **NFR2 — Responsive Cross-Device Layout:** CSS Grid breakpoints adapt seamlessly across desktop (`1120px`), tablet (`860px`), and mobile (`640px`) viewports without external CSS frameworks.
@@ -144,19 +180,18 @@ flowchart LR
 4. **Deployment & Monitoring (`PW#7`, `PW#8`):** Render auto-deploys from `main`, streams structured Python logs, exposes `GET /health` for UptimeRobot (5-minute checks), and supports one-click rollback.
 
 ---
-
 ## Video Presentation Timestamps
 
 | # | Segment | Covers | Presenter | Timestamp |
 | :---: | :--- | :---: | :--- | :---: |
-| 0 | Introduction — Team, overview & pipeline diagram | Overview | Narmina Rzayeva | `00:00` |
-| 1 | Repository Tour — Branches, PRs & commit history | PW#1, PW#2 | Riad Rahimbayov | `01:00` |
-| 2 | App and Container — Local Flask run, `docker build` & `docker run` | PW#2, PW#5 | Riad Rahimbayov | `03:00` |
-| 3 | Unit Tests — `pytest` suite, intentional failure & fix | PW#3 | Rasul Rahimov | `05:00` |
-| 4 | Design Patterns — Code walkthrough & rationale | Bonus (+2) | Rasul Rahimov | `07:00` |
-| 5 | Commit to Production (Uncut) — Branch → PR → CI → Merge → GHCR → Render | PW#4, PW#6, PW#7 | Raul Ahmadzada | `09:00` |
-| 6 | Failure and Recovery (Uncut) — Broken deploy, logs, UptimeRobot & rollback | PW#8 | Raul Ahmadzada | `13:00` |
-| 7 | Wrap-up — Lessons learned & contributions | Summary | Narmina Rzayeva | `14:30` |
+| 0 | Introduction — Team, project overview & pipeline diagram | Overview | Narmina Rzayeva | `00:00` |
+| 1 | Repository Tour — Branches, PRs & commit history | PW#1, PW#2 | Riad Rahimbayov | `00:45` |
+| 2 | App and Container — Local Flask app, `docker build` & `docker run` | PW#2, PW#5 | Riad Rahimbayov | `02:30` |
+| 3 | Unit Tests — Pytest suite, intentional failure & fix | PW#3 | Rasul Rahimov | `04:15` |
+| 4 | Design Patterns — Code walkthrough & rationale | Bonus (+2) | Rasul Rahimov | `06:00` |
+| 5 | Commit to Production (Uncut) — Branch → PR → CI → Merge → GHCR → Render | PW#4, PW#6, PW#7 | Raul Ahmadzada | `07:30` |
+| 6 | Failure and Recovery (Uncut) — Broken deployment, Render logs, UptimeRobot & rollback | PW#8 | Raul Ahmadzada | `11:30` |
+| 7 | Wrap-up — Lessons learned & team contributions | Summary | Narmina Rzayeva | `13:30` |
 
 ---
 
