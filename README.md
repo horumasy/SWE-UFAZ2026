@@ -14,7 +14,7 @@ Web application built with Flask and scikit-learn for **UE606 Software Engineeri
 ## Links
 
 - **Live deployment (Render):** https://swe-ufaz2026-movie-success-predictor.onrender.com
-- **Video presentation:** `https://youtu.be/YOUR_VIDEO_LINK` *(update before submission)*
+- **Video presentation:** https://youtu.be/E6peJJpu-Ic
 
 ## Team
 
@@ -182,16 +182,18 @@ flowchart LR
 ---
 ## Video Presentation Timestamps
 
+
 | # | Segment | Covers | Presenter | Timestamp |
 | :---: | :--- | :---: | :--- | :---: |
 | 0 | Introduction — Team, project overview & pipeline diagram | Overview | Narmina Rzayeva | `00:00` |
-| 1 | Repository Tour — Branches, PRs & commit history | PW#1, PW#2 | Riad Rahimbayov | `00:45` |
-| 2 | App and Container — Local Flask app, `docker build` & `docker run` | PW#2, PW#5 | Riad Rahimbayov | `02:30` |
-| 3 | Unit Tests — Pytest suite, intentional failure & fix | PW#3 | Rasul Rahimov | `04:15` |
-| 4 | Design Patterns — Code walkthrough & rationale | Bonus (+2) | Rasul Rahimov | `06:00` |
-| 5 | Commit to Production (Uncut) — Branch → PR → CI → Merge → GHCR → Render | PW#4, PW#6, PW#7 | Raul Ahmadzada | `07:30` |
-| 6 | Failure and Recovery (Uncut) — Broken deployment, Render logs, UptimeRobot & rollback | PW#8 | Raul Ahmadzada | `11:30` |
-| 7 | Wrap-up — Lessons learned & team contributions | Summary | Narmina Rzayeva | `13:30` |
+| 1 | Repository Tour — Branches, PRs & commit history | PW#1, PW#2 | Riad Rahimbayov | `00:47` |
+| 2 | Application — Local Flask app and functionality | PW#2 | Riad Rahimbayov | `01:54` |
+| 3 | Docker — `docker build` & `docker run` | PW#5 | Riad Rahimbayov | `04:33` |
+| 4 | Unit Tests — Pytest suite, intentional failure & fix | PW#3 | Rasul Rahimov | `06:16` |
+| 5 | Design Patterns — Code walkthrough & rationale | Bonus (+2) | Rasul Rahimov | `07:20` |
+| 6 | Commit to Production (Uncut) — Branch → PR → CI → Merge → GHCR → Render | PW#4, PW#6, PW#7 | Raul Ahmadzada | `09:34` |
+| 7 | Failure and Recovery (Uncut) — Broken deployment, Render logs, UptimeRobot & rollback | PW#8 | Narmina Rzayeva | `12:52` |
+| 8 | Wrap-up — Lessons learned & team contributions | Summary | Narmina Rzayeva | `14:27` |
 
 ---
 
