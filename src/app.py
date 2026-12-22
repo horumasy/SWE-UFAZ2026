@@ -110,9 +110,18 @@ def create_app(
             flask_app.extensions["predictor"] = active
         return active
 
+    
     @flask_app.route("/", methods=["GET"])
     def index():
         """Render the main movie attributes form."""
+
+        if os.environ.get("DEMO_FAILURE", "false").lower() == "true":
+            logger.error("DEMO FAILURE: Homepage temporarily unavailable.")
+            return jsonify({
+                "status": "error",
+                "message": "Temporary service outage"
+            }), 503
+
         active_predictor: Any = None
         try:
             active_predictor = resolve_predictor()
@@ -285,7 +294,6 @@ def create_app(
 
 
 app = create_app()
-
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
