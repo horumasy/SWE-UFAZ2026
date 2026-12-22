@@ -22,8 +22,8 @@ Web application built with Flask and scikit-learn for **UE606 Software Engineeri
 | :--- | :--- | :--- | :--- |
 | Rasul Rahimov (`rrrasl`) | Machine Learning | `src/train_model.py`, `src/predictor.py`, `src/features.py`, `src/schemas.py`, `src/model.joblib`, `tests/test_predictor.py` | PW#1, PW#3, Design Patterns |
 | Riad Rahimbayov | Backend | `src/app.py`, `tests/test_app.py` | PW#1, PW#2, PW#3, Design Patterns |
-| Narmina Rzayeva (`horumasy`) | Frontend | `src/templates/index.html`, `src/templates/result.html`, `src/static/style.css`, User Scenarios | PW#1, PW#2, README |
-| Raul Ahmadzada | DevOps & Cloud | `Dockerfile`, `.dockerignore`, `ci.yml`, `cd.yml`, Render deploy, UptimeRobot | PW#4, PW#5, PW#6, PW#7, PW#8 |
+| Narmina Rzayeva (`horumasy`) | Frontend | `src/templates/index.html`, `src/templates/result.html`, `src/static/style.css`, User Scenarios, UptimeRobot  | PW#1, PW#2, PW#8, README |
+| Raul Ahmadzada | DevOps & Cloud | `Dockerfile`, `.dockerignore`, `ci.yml`, `cd.yml`, Render deploy| PW#4, PW#5, PW#6, PW#7, PW#8 |
 
 ---
 
