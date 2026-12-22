@@ -222,18 +222,53 @@ def create_app(
 
     @flask_app.route("/health", methods=["GET"])
     def health():
-        """Temporary failure simulation for PW#8."""
-        logger.error("DEMO FAILURE: Health check temporarily unavailable.")
+        """Health check endpoint monitored by Render and UptimeRobot (PW#8)."""
+        try:
+            active_predictor = resolve_predictor()
+            healthy = bool(active_predictor.is_healthy())
+            metadata = (
+                active_predictor.get_metadata()
+                if hasattr(active_predictor, "get_metadata")
+                else {}
+            )
+        except Exception as exc:
+            logger.exception("Health check failed while accessing ML predictor.")
+            return (
+                jsonify(
+                    {
+                        "status": "unhealthy",
+                        "service": "movie-success-predictor",
+                        "model_loaded": False,
+                        "error": str(exc),
+                    }
+                ),
+                503,
+            )
+
+        if not healthy:
+            logger.error("Health check reported ML predictor as unhealthy.")
+            return (
+                jsonify(
+                    {
+                        "status": "unhealthy",
+                        "service": "movie-success-predictor",
+                        "model_loaded": False,
+                    }
+                ),
+                503,
+            )
 
         return (
             jsonify(
                 {
-                    "status": "unhealthy",
+                    "status": "ok",
                     "service": "movie-success-predictor",
-                    "error": "Temporary demo outage",
+                    "model_loaded": True,
+                    "revenue_model": metadata.get("best_revenue_model", "Unknown"),
+                    "rating_model": metadata.get("best_rating_model", "Unknown"),
                 }
             ),
-            503,
+            200,
         )
 
     @flask_app.errorhandler(404)
@@ -250,7 +285,6 @@ def create_app(
 
 
 app = create_app()
-
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
